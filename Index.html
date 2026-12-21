@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Game Booth - Random Question</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}
+body{background:#f7f9fc;padding:16px;max-width:720px;margin:0 auto}
+h1{text-align:center}
+.box{background:white;padding:20px;border-radius:16px;box-shadow:0 2px 10px #0002}
+.btn{width:100%;padding:16px;font-size:20px;margin:8px 0;border:none;border-radius:12px;color:white}
+.btn-blue{background:#2563eb}
+.btn-green{background:#16a34a}
+.btn-orange{background:#f97316}
+.btn-red{background:#dc2626}
+.btn-gray{background:#9ca3af}
+input{width:100%;padding:14px;font-size:20px;border:1px solid #ccc;border-radius:10px;margin:8px 0}
+.score-row{display:flex;justify-content:space-between;margin:6px 0;font-size:18px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>活動攤位</h1>
+  <div id="stateStart">
+    <button class="btn btn-blue" id="randomBtn">隨機抽一題 G1–G8</button>
+  </div>
+
+  <div id="stateQuestion" class="hidden">
+    <h2 id="qidText"></h2>
+    <p id="qText"></p>
+    <button class="btn btn-green" id="playBtn">🔊 播放題目聲音</button>
+    <button class="btn btn-orange opt" data-opt="A">A</button>
+    <button class="btn btn-orange opt" data-opt="B">B</button>
+    <button class="btn btn-orange opt" data-opt="C">C</button>
+  </div>
+
+  <div id="stateScore" class="hidden">
+    <h2 id="chosenQid"></h2>
+    <p>你揀咗：<span id="chosenAns"></span></p>
+    <div class="score-row">金錢：<span id="scMoney"></span></div>
+    <div class="score-row">幸福：<span id="scHappiness"></span></div>
+    <div class="score-row">知識：<span id="scKnowledge"></span></div>
+    <input type="text" id="sidInput" placeholder="輸入學生編號">
+    <button class="btn btn-red" id="submitBtn">提交分數</button>
+    <button class="btn btn-gray" id="backBtn">重新選擇</button>
+  </div>
+</div>
+
+<script>
+// -------------------------- CONFIG --------------------------
+// Replace these entry.xxxx with your own Google Form prefill numbers
+const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScbzTIpWRsTIX6hOJrAjAnWvNBPHPAuAot5ClHDs2X9CER-Bg/formResponse";
+const ENTRIES = {
+  student_id: "entry.586930915",
+  question_id: "entry.743512160",
+  answer: "entry.1998952317",
+  money: "entry.660240310",
+  happiness: "entry.1410659100",
+  knowledge: "entry.759173490"
+};
+// ------------------------------------------------------------
+
+const QUESTIONS = [
+  {
+    id: "G1",
+    audio: "audio/G1.mp3",
+    text: "G1 
+放學經過麵包舖，剩低最後兩袋方包做半價，不過屋企雪櫃入面仲有三個麵包。 
+A 買呢個半價方包，雪櫃塞到滿晒 
+B 唔買，返屋企食而家有嘅 
+C 買兩袋囤住先",
+    options: {
+      A: { money: -1, happiness: 1, knowledge: 0 },
+      B: { money: 0, happiness: 1, knowledge: 0 },
+      C: { money: -2, happiness: -1, knowledge: 0 }
+    }
+  },
+  {
+    id: "G2",
+    audio: "audio/G2.mp3",
+    text: "G2 
+鋪頭而家買三送一，但你一個人淨係食得晒一個。 
+A 見抵買，買三送一，頂到飽都要食 
+B 淨係買一個食就夠 
+C 唔買啦",
+    options: {
+      A: { money: -3, happiness: -1, knowledge: 0 },
+      B: { money: -1, happiness: 1, knowledge: 0 },
+      C: { money: 0, happiness: -1, knowledge: 0 }
+    }
+  },
+  {
+    id: "G3",
+    audio: "audio/G3.mp3",
+    text: "G3 
+去麵包舖買麵包逐個用膠袋包好，定係全部放落同一個紙袋度？ 
+A 逐個用膠袋，乾淨啲 
+B 用一個紙袋裝晒 
+C 自己帶食物盒去裝",
+    options: {
+      A: { money: 0, happiness: 0, knowledge: 0 },
+      B: { money: 0, happiness: 1, knowledge: 0 },
+      C: { money: 0, happiness: 2, knowledge: 0 }
+    }
+  },
+  {
+    id: "G4",
+    audio: "audio/G4.mp3",
+    text: "G4 
+同學買了限量版彩虹蛋糕，你都想要。 
+A 即刻買 
+B 停一停，問自己「我真係想食彩虹蛋糕？」 
+C 肚餓，買其他麵包",
+    options: {
+      A: { money: -3, happiness: 2, knowledge: 0 },
+      B: { money: 0, happiness: 2, knowledge: 0 },
+      C: { money: -1, happiness: 1, knowledge: 0 }
+    }
+  },
+  {
+    id: "G5",
+    audio: "audio/G5.mp3",
+    text: "G5 
+麵包舖有袋麵包，標籤寫「最佳食用日期」係今日。 
+A 覺得過咗今日就係過期，要掉咗佢 
+B 睇標籤、聞下個味，再問下大人 
+C 照食就得，只係最佳食用日期，可以唔使理",
+    options: {
+      A: { money: 0, happiness: -1, knowledge: 0 },
+      B: { money: 0, happiness: 0, knowledge: 2 },
+      C: { money: 0, happiness: -2, knowledge: 0 }
+    }
+  },
+  {
+    id: "G6",
+    audio: "audio/G6.mp3",
+    text: "G6 
+你問 AI：「一家四口一個星期要買幾多個麵包？」 AI 話：「20 個。」 
+A 跟住 AI 講買 20 個 
+B 自己計下人數同每個人食幾多，核對過之後買15個 
+C 唔好信 AI，因為佢有可能答錯",
+    options: {
+      A: { money: -4, happiness: -1, knowledge: 0 },
+      B: { money: -3, happiness: 1, knowledge: 2 },
+      C: { money: 0, happiness: 0, knowledge: -1 }
+    }
+  },
+  {
+    id: "G7",
+    audio: "audio/G7.mp3",
+    text: "G7 
+彩色糖霜麵包比白麵包貴 3 蚊。 
+A 買彩色糖霜麵包 
+B 買白麵包  
+C 唔買，餓住先無問題",
+    options: {
+      A: { money: -3, happiness: 0, knowledge: 0 },
+      B: { money: -1, happiness: 1, knowledge: 0 },
+      C: { money: 0, happiness: -2, knowledge: 0 }
+    }
+  },
+  {
+    id: "G8",
+    audio: "audio/G8.mp3",
+    text: "G8 
+送貨員將麵包送過去餐廳賣，餐廳賣嘅價錢比麵包舖貴一倍。
+A 唔問原因，淨係覺得餐廳呃人
+B 問下父母點解餐廳要計埋運費、人工同租金呢啲成本
+C 鬧餐廳個服務員
+",
+    options: {
+      A: { money: 0, happiness: 0, knowledge: -1 },
+      B: { money: 0, happiness: 1, knowledge: 2 },
+      C: { money: 0, happiness: -2, knowledge: -1 }
+    }
+  }
+];
+
+let currentQ = null;
+let chosenOpt = null;
+let audioPlayer = null;
+
+const stateStart = document.getElementById("stateStart");
+const stateQuestion = document.getElementById("stateQuestion");
+const stateScore = document.getElementById("stateScore");
+const qidText = document.getElementById("qidText");
+const qText = document.getElementById("qText");
+const playBtn = document.getElementById("playBtn");
+const chosenQid = document.getElementById("chosenQid");
+const chosenAns = document.getElementById("chosenAns");
+const scMoney = document.getElementById("scMoney");
+const scHappiness = document.getElementById("scHappiness");
+const scKnowledge = document.getElementById("scKnowledge");
+const sidInput = document.getElementById("sidInput");
+const submitBtn = document.getElementById("submitBtn");
+const backBtn = document.getElementById("backBtn");
+const randomBtn = document.getElementById("randomBtn");
+const optButtons = document.querySelectorAll(".opt");
+
+function showState(el){
+  stateStart.classList.add("hidden");
+  stateQuestion.classList.add("hidden");
+  stateScore.classList.add("hidden");
+  el.classList.remove("hidden");
+}
+
+function randomQuestion(){
+  const idx = Math.floor(Math.random() * QUESTIONS.length);
+  currentQ = QUESTIONS[idx];
+  chosenOpt = null;
+  qidText.textContent = currentQ.id;
+  qText.textContent = currentQ.text;
+  showState(stateQuestion);
+}
+
+function playAudio(){
+  if(audioPlayer) audioPlayer.pause();
+  audioPlayer = new Audio(currentQ.audio);
+  audioPlayer.play().catch(e=>alert("音訊無法播放："+e.message));
+}
+
+function selectOption(opt){
+  chosenOpt = opt;
+  const s = currentQ.options[opt];
+  chosenQid.textContent = currentQ.id;
+  chosenAns.textContent = opt;
+  scMoney.textContent = s.money;
+  scHappiness.textContent = s.happiness;
+  scKnowledge.textContent = s.knowledge;
+  showState(stateScore);
+}
+
+async function submitScore(){
+  const sid = sidInput.value.trim();
+  if(!sid){alert("請輸入學生編號");return;}
+  if(!currentQ || !chosenOpt){alert("未有選擇答案");return;}
+  const s = currentQ.options[chosenOpt];
+  const params = new URLSearchParams();
+  params.append(ENTRIES.student_id, sid);
+  params.append(ENTRIES.question_id, currentQ.id);
+  params.append(ENTRIES.answer, chosenOpt);
+  params.append(ENTRIES.money, s.money);
+  params.append(ENTRIES.happiness, s.happiness);
+  params.append(ENTRIES.knowledge, s.knowledge);
+
+  submitBtn.disabled = true;
+  try{
+    await fetch(FORM_URL, {method:"POST", mode:"no-cors", body:params});
+    alert("已提交！");
+  }catch(err){
+    alert("提交失敗，請檢查網絡");
+  }
+  submitBtn.disabled = false;
+  sidInput.value = "";
+  showState(stateStart);
+}
+
+randomBtn.onclick = randomQuestion;
+playBtn.onclick = playAudio;
+optButtons.forEach(b=>b.onclick = ()=>selectOption(b.dataset.opt));
+backBtn.onclick = ()=>showState(stateQuestion);
+submitBtn.onclick = submitScore;
+</script>
+</body>
+</html>
+
+
