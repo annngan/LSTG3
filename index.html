@@ -18,6 +18,7 @@ h1{text-align:center}
 input{width:100%;padding:14px;font-size:20px;border:1px solid #ccc;border-radius:10px;margin:8px 0}
 .score-row{display:flex;justify-content:space-between;margin:6px 0;font-size:18px}
 .hidden{display:none}
+#qText{white-space: pre-line;}
 </style>
 </head>
 <body>
@@ -50,7 +51,6 @@ input{width:100%;padding:14px;font-size:20px;border:1px solid #ccc;border-radius
 
 <script>
 // -------------------------- CONFIG --------------------------
-// Replace these entry.xxxx with your own Google Form prefill numbers
 const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScbzTIpWRsTIX6hOJrAjAnWvNBPHPAuAot5ClHDs2X9CER-Bg/formResponse";
 const ENTRIES = {
   student_id: "entry.586930915",
@@ -65,12 +65,12 @@ const ENTRIES = {
 const QUESTIONS = [
   {
     id: "G1",
-    audio: "audio/G1.mp3",
-    text: "G1 
-放學經過麵包舖，剩低最後兩袋方包做半價，不過屋企雪櫃入面仲有三個麵包。 
-A 買呢個半價方包，雪櫃塞到滿晒 
-B 唔買，返屋企食而家有嘅 
-C 買兩袋囤住先",
+    audio: "audio/Booth1_G1.mp3",
+    text: `G1
+放學經過麵包舖，剩低最後兩袋方包做半價，不過屋企雪櫃入面仲有三個麵包。
+A 買呢個半價方包，雪櫃塞到滿晒
+B 唔買，返屋企食而家有嘅
+C 買兩袋囤住先`,
     options: {
       A: { money: -1, happiness: 1, knowledge: 0 },
       B: { money: 0, happiness: 1, knowledge: 0 },
@@ -79,12 +79,12 @@ C 買兩袋囤住先",
   },
   {
     id: "G2",
-    audio: "audio/G2.mp3",
-    text: "G2 
-鋪頭而家買三送一，但你一個人淨係食得晒一個。 
-A 見抵買，買三送一，頂到飽都要食 
-B 淨係買一個食就夠 
-C 唔買啦",
+    audio: "audio/Booth1_G2.mp3",
+    text: `G2
+鋪頭而家買三送一，但你一個人淨係食得晒一個。
+A 見抵買，買三送一，頂到飽都要食
+B 淨係買一個食就夠
+C 唔買啦`,
     options: {
       A: { money: -3, happiness: -1, knowledge: 0 },
       B: { money: -1, happiness: 1, knowledge: 0 },
@@ -93,12 +93,12 @@ C 唔買啦",
   },
   {
     id: "G3",
-    audio: "audio/G3.mp3",
-    text: "G3 
-去麵包舖買麵包逐個用膠袋包好，定係全部放落同一個紙袋度？ 
-A 逐個用膠袋，乾淨啲 
-B 用一個紙袋裝晒 
-C 自己帶食物盒去裝",
+    audio: "audio/Booth1_G3.mp3",
+    text: `G3
+去麵包舖買麵包逐個用膠袋包好，定係全部放落同一個紙袋度？
+A 逐個用膠袋，乾淨啲
+B 用一個紙袋裝晒
+C 自己帶食物盒去裝`,
     options: {
       A: { money: 0, happiness: 0, knowledge: 0 },
       B: { money: 0, happiness: 1, knowledge: 0 },
@@ -107,12 +107,12 @@ C 自己帶食物盒去裝",
   },
   {
     id: "G4",
-    audio: "audio/G4.mp3",
-    text: "G4 
-同學買了限量版彩虹蛋糕，你都想要。 
-A 即刻買 
-B 停一停，問自己「我真係想食彩虹蛋糕？」 
-C 肚餓，買其他麵包",
+    audio: "audio/Booth1_G4.mp3",
+    text: `G4
+同學買了限量版彩虹蛋糕，你都想要。
+A 即刻買
+B 停一停，問自己「我真係想食彩虹蛋糕？」
+C 肚餓，買其他麵包`,
     options: {
       A: { money: -3, happiness: 2, knowledge: 0 },
       B: { money: 0, happiness: 2, knowledge: 0 },
@@ -121,12 +121,12 @@ C 肚餓，買其他麵包",
   },
   {
     id: "G5",
-    audio: "audio/G5.mp3",
-    text: "G5 
-麵包舖有袋麵包，標籤寫「最佳食用日期」係今日。 
-A 覺得過咗今日就係過期，要掉咗佢 
-B 睇標籤、聞下個味，再問下大人 
-C 照食就得，只係最佳食用日期，可以唔使理",
+    audio: "audio/Booth1_G5.mp3",
+    text: `G5
+麵包舖有袋麵包，標籤寫「最佳食用日期」係今日。
+A 覺得過咗今日就係過期，要掉咗佢
+B 睇標籤、聞下個味，再問下大人
+C 照食就得，只係最佳食用日期，可以唔使理`,
     options: {
       A: { money: 0, happiness: -1, knowledge: 0 },
       B: { money: 0, happiness: 0, knowledge: 2 },
@@ -135,12 +135,12 @@ C 照食就得，只係最佳食用日期，可以唔使理",
   },
   {
     id: "G6",
-    audio: "audio/G6.mp3",
-    text: "G6 
-你問 AI：「一家四口一個星期要買幾多個麵包？」 AI 話：「20 個。」 
-A 跟住 AI 講買 20 個 
-B 自己計下人數同每個人食幾多，核對過之後買15個 
-C 唔好信 AI，因為佢有可能答錯",
+    audio: "audio/Booth1_G6.mp3",
+    text: `G6
+你問 AI：「一家四口一個星期要買幾多個麵包？」 AI 話：「20 個。」
+A 跟住 AI 講買 20 個
+B 自己計下人數同每個人食幾多，核對過之後買15個
+C 唔好信 AI，因為佢有可能答錯`,
     options: {
       A: { money: -4, happiness: -1, knowledge: 0 },
       B: { money: -3, happiness: 1, knowledge: 2 },
@@ -149,12 +149,12 @@ C 唔好信 AI，因為佢有可能答錯",
   },
   {
     id: "G7",
-    audio: "audio/G7.mp3",
-    text: "G7 
-彩色糖霜麵包比白麵包貴 3 蚊。 
-A 買彩色糖霜麵包 
-B 買白麵包  
-C 唔買，餓住先無問題",
+    audio: "audio/Booth1_G7.mp3",
+    text: `G7
+彩色糖霜麵包比白麵包貴 3 蚊。
+A 買彩色糖霜麵包
+B 買白麵包
+C 唔買，餓住先無問題`,
     options: {
       A: { money: -3, happiness: 0, knowledge: 0 },
       B: { money: -1, happiness: 1, knowledge: 0 },
@@ -163,13 +163,12 @@ C 唔買，餓住先無問題",
   },
   {
     id: "G8",
-    audio: "audio/G8.mp3",
-    text: "G8 
+    audio: "audio/Booth1_G8.mp3",
+    text: `G8
 送貨員將麵包送過去餐廳賣，餐廳賣嘅價錢比麵包舖貴一倍。
 A 唔問原因，淨係覺得餐廳呃人
 B 問下父母點解餐廳要計埋運費、人工同租金呢啲成本
-C 鬧餐廳個服務員
-",
+C 鬧餐廳個服務員`,
     options: {
       A: { money: 0, happiness: 0, knowledge: -1 },
       B: { money: 0, happiness: 1, knowledge: 2 },
@@ -216,6 +215,7 @@ function randomQuestion(){
 }
 
 function playAudio(){
+  if (!currentQ) return;
   if(audioPlayer) audioPlayer.pause();
   audioPlayer = new Audio(currentQ.audio);
   audioPlayer.play().catch(e=>alert("音訊無法播放："+e.message));
@@ -265,5 +265,3 @@ submitBtn.onclick = submitScore;
 </script>
 </body>
 </html>
-
-
