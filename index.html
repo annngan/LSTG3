@@ -1,267 +1,275 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-HK">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Game Booth - Random Question</title>
+<title>活動攤位</title>
 <style>
-*{box-sizing:border-box;font-family:system-ui,sans-serif}
-body{background:#f7f9fc;padding:16px;max-width:720px;margin:0 auto}
-h1{text-align:center}
-.box{background:white;padding:20px;border-radius:16px;box-shadow:0 2px 10px #0002}
-.btn{width:100%;padding:16px;font-size:20px;margin:8px 0;border:none;border-radius:12px;color:white}
-.btn-blue{background:#2563eb}
-.btn-green{background:#16a34a}
-.btn-orange{background:#f97316}
-.btn-red{background:#dc2626}
-.btn-gray{background:#9ca3af}
-input{width:100%;padding:14px;font-size:20px;border:1px solid #ccc;border-radius:10px;margin:8px 0}
-.score-row{display:flex;justify-content:space-between;margin:6px 0;font-size:18px}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif}
+body{background:#f7f9fc;padding:16px;max-width:720px;margin:0 auto;color:#111}
+.round{font-size:16px;font-weight:700;color:#2563eb;text-align:center;letter-spacing:.5px}
+h1{text-align:center;font-size:26px;margin:6px 0 18px}
+h2{font-size:22px;text-align:center;margin:0 0 12px}
+.box{background:#fff;padding:20px;border-radius:16px;box-shadow:0 2px 10px #0002}
+.btn{width:100%;padding:18px;font-size:22px;margin:10px 0;border:0;border-radius:12px;color:#fff;display:block}
+.btn-blue{background:#2563eb}.btn-green{background:#16a34a}.btn-orange{background:#f97316}
+.btn-red{background:#dc2626}.btn-gray{background:#9ca3af}
+.btn:disabled{opacity:.45}
+.btn[disabled]{cursor:not-allowed}
+select,input{width:100%;padding:16px;font-size:22px;border:1px solid #ccc;border-radius:10px;margin:10px 0;background:#fff}
+.score-row{display:flex;justify-content:space-between;margin:8px 0;font-size:20px}
+.score-row span:last-child{font-weight:700}
 .hidden{display:none}
-#qText{white-space: pre-line;}
+#qText{white-space:pre-line;font-size:20px;line-height:1.65}
+.qid{font-size:18px;font-weight:700;color:#2563eb}
+.hint{font-size:16px;color:#6b7280;text-align:center;margin-top:12px;line-height:1.5}
+.linkbtn{display:block;text-align:center;text-decoration:none}
 </style>
 </head>
 <body>
+
+<div class="round" id="roundTag"></div>
+<h1 id="boothTitle">活動攤位</h1>
+
 <div class="box">
-  <h1>活動攤位</h1>
+
   <div id="stateStart">
-    <button class="btn btn-blue" id="randomBtn">隨機抽一題 G1–G8</button>
+    <button class="btn btn-blue" id="randomBtn">隨機抽一題</button>
+    <div class="hint" id="startHint"></div>
   </div>
 
   <div id="stateQuestion" class="hidden">
-    <h2 id="qidText"></h2>
+    <div class="qid" id="qidText"></div>
     <p id="qText"></p>
-    <button class="btn btn-green" id="playBtn">🔊 播放題目聲音</button>
+    <button class="btn btn-green" id="playBtn">播放題目聲音</button>
     <button class="btn btn-orange opt" data-opt="A">A</button>
     <button class="btn btn-orange opt" data-opt="B">B</button>
     <button class="btn btn-orange opt" data-opt="C">C</button>
   </div>
 
   <div id="stateScore" class="hidden">
-    <h2 id="chosenQid"></h2>
+    <div class="qid" id="chosenQid"></div>
     <p>你揀咗：<span id="chosenAns"></span></p>
-    <div class="score-row">金錢：<span id="scMoney"></span></div>
-    <div class="score-row">幸福：<span id="scHappiness"></span></div>
-    <div class="score-row">知識：<span id="scKnowledge"></span></div>
-    <input type="text" id="sidInput" placeholder="輸入學生編號">
+    <div class="score-row"><span>金錢</span><span id="scMoney"></span></div>
+    <div class="score-row"><span>幸福</span><span id="scHappiness"></span></div>
+    <div class="score-row"><span>知識</span><span id="scKnowledge"></span></div>
+    <select id="groupSelect"></select>
     <button class="btn btn-red" id="submitBtn">提交分數</button>
     <button class="btn btn-gray" id="backBtn">重新選擇</button>
   </div>
+
+  <div id="stateDone" class="hidden">
+    <h2 id="doneTitle">已提交</h2>
+    <p id="doneText"></p>
+    <button class="btn btn-blue" id="nextBtn">下一題</button>
+    <a class="btn btn-gray linkbtn hidden" id="scoreBtn" href="#">查看本組目前總分</a>
+  </div>
+
 </div>
 
+<div class="hint">本頁攤位：<span id="boothKey"></span> ｜ 換攤位請在網址加 <code>?booth=A7</code></div>
+
+<script src="questions.js"></script>
 <script>
-// -------------------------- CONFIG --------------------------
-const FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSdO_BpL9pQNMoiBMRhD3ILweONBA9rS2OBgGmX3LF1A3YSWog/formResponse";
-const ENTRIES = {
-  student_id: "entry.586930915",
-  question_id: "entry.743512160",
-  answer: "entry.1998952317",
-  money: "entry.660240310",
-  happiness: "entry.1410659100",
-  knowledge: "entry.759173490"
+// ================= 設定（只改這一段） =================
+var CONFIG = {
+  // 新表單（2026-12 版本）——換表單時只需改這一行
+  formUrl: "https://docs.google.com/forms/d/e/1FAIpQLSedvprfc7r3IVf-Edq3nktO2YljDZJgLNjJzAmoJnKuvEI-AA/formResponse",
+
+  entries: {
+    group: "entry.586930915",      // 組別
+    question_id: "entry.743512160",// 題號（A02-G01）
+    answer: "entry.1998952317",    // A / B / C
+    money: "entry.660240310",      // 金錢
+    happiness: "entry.1410659100", // 幸福
+    knowledge: "entry.759173490"   // 知識
+  },
+
+  scorePageUrl: "",            // 填 /exec 網址才會出現「查看本組目前總分」按鈕
+  audioDir: "Audio/",          // 音檔資料夾，檔名 boothA02_G07.mp3
+  defaultBooth: "A01",         // 網址沒有 ?booth= 時用這個
+  perBooth: 12,
+  maxGroup: 32
 };
-// ------------------------------------------------------------
 
-const QUESTIONS = [
-  {
-    id: "G1",
-    audio: "Booth1_G1.mp3",
-    text: `G1
-放學經過麵包舖，剩低最後兩袋方包做半價，不過屋企雪櫃入面仲有三個麵包。
-A 買呢個半價方包，雪櫃塞到滿晒
-B 唔買，返屋企食而家有嘅
-C 買兩袋囤住先`,
-    options: {
-      A: { money: -1, happiness: 1, knowledge: 0 },
-      B: { money: 0, happiness: 1, knowledge: 0 },
-      C: { money: -2, happiness: -1, knowledge: 0 }
-    }
-  },
-  {
-    id: "G2",
-    audio: "Booth1_G2.mp3",
-    text: `G2
-鋪頭而家買三送一，但你一個人淨係食得晒一個。
-A 見抵買，買三送一，頂到飽都要食
-B 淨係買一個食就夠
-C 唔買啦`,
-    options: {
-      A: { money: -3, happiness: -1, knowledge: 0 },
-      B: { money: -1, happiness: 1, knowledge: 0 },
-      C: { money: 0, happiness: -1, knowledge: 0 }
-    }
-  },
-  {
-    id: "G3",
-    audio: "Booth1_G3.mp3",
-    text: `G3
-去麵包舖買麵包逐個用膠袋包好，定係全部放落同一個紙袋度？
-A 逐個用膠袋，乾淨啲
-B 用一個紙袋裝晒
-C 自己帶食物盒去裝`,
-    options: {
-      A: { money: 0, happiness: 0, knowledge: 0 },
-      B: { money: 0, happiness: 1, knowledge: 0 },
-      C: { money: 0, happiness: 2, knowledge: 0 }
-    }
-  },
-  {
-    id: "G4",
-    audio: "Booth1_G4.mp3",
-    text: `G4
-同學買了限量版彩虹蛋糕，你都想要。
-A 即刻買
-B 停一停，問自己「我真係想食彩虹蛋糕？」
-C 肚餓，買其他麵包`,
-    options: {
-      A: { money: -3, happiness: 2, knowledge: 0 },
-      B: { money: 0, happiness: 2, knowledge: 0 },
-      C: { money: -1, happiness: 1, knowledge: 0 }
-    }
-  },
-  {
-    id: "G5",
-    audio: "Booth1_G5.mp3",
-    text: `G5
-麵包舖有袋麵包，標籤寫「最佳食用日期」係今日。
-A 覺得過咗今日就係過期，要掉咗佢
-B 睇標籤、聞下個味，再問下大人
-C 照食就得，只係最佳食用日期，可以唔使理`,
-    options: {
-      A: { money: 0, happiness: -1, knowledge: 0 },
-      B: { money: 0, happiness: 0, knowledge: 2 },
-      C: { money: 0, happiness: -2, knowledge: 0 }
-    }
-  },
-  {
-    id: "G6",
-    audio: "Booth1_G6.mp3",
-    text: `G6
-你問 AI：「一家四口一個星期要買幾多個麵包？」 AI 話：「20 個。」
-A 跟住 AI 講買 20 個
-B 自己計下人數同每個人食幾多，核對過之後買15個
-C 唔好信 AI，因為佢有可能答錯`,
-    options: {
-      A: { money: -4, happiness: -1, knowledge: 0 },
-      B: { money: -3, happiness: 1, knowledge: 2 },
-      C: { money: 0, happiness: 0, knowledge: -1 }
-    }
-  },
-  {
-    id: "G7",
-    audio: "Booth1_G7.mp3",
-    text: `G7
-送貨員將麵包送過去餐廳賣，餐廳賣嘅價錢比麵包舖貴一倍。
-A 唔問原因，淨係覺得餐廳呃人
-B 問下父母點解餐廳要計埋運費、人工同租金呢啲成本
-C 鬧餐廳個服務員`,
-    options: {
-      A: { money: 0, happiness: 0, knowledge: -1 },
-      B: { money: 0, happiness: 1, knowledge: 2 },
-      C: { money: 0, happiness: -2, knowledge: -1 }
-    }
-  },
-  {
-    id: "G8",
-    audio: "Booth1_G8.mp3",
-    text: `G8
-彩色糖霜麵包比白麵包貴 3 蚊。
-A 買彩色糖霜麵包
-B 買白麵包
-C 唔買，餓住先無問題`,
-    options: {
-      A: { money: -3, happiness: 0, knowledge: 0 },
-      B: { money: -1, happiness: 1, knowledge: 0 },
-      C: { money: 0, happiness: -2, knowledge: 0 }
-    }
-  }
-];
+var NAMES = {
+  1:"學校A", 2:"麵包店", 3:"醫院", 4:"寵物店", 5:"環保中心", 6:"學校B", 7:"戲院", 8:"健身中心",
+  9:"交通服務", 10:"學校C", 11:"機場", 12:"購物城", 13:"銀行", 14:"家", 15:"餐廳", 16:"維修中心"
+};
+var LETTER = { A:"G", B:"Y" };
+// =====================================================
 
-let currentQ = null;
-let chosenOpt = null;
-let audioPlayer = null;
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
 
-const stateStart = document.getElementById("stateStart");
-const stateQuestion = document.getElementById("stateQuestion");
-const stateScore = document.getElementById("stateScore");
-const qidText = document.getElementById("qidText");
-const qText = document.getElementById("qText");
-const playBtn = document.getElementById("playBtn");
-const chosenQid = document.getElementById("chosenQid");
-const chosenAns = document.getElementById("chosenAns");
-const scMoney = document.getElementById("scMoney");
-const scHappiness = document.getElementById("scHappiness");
-const scKnowledge = document.getElementById("scKnowledge");
-const sidInput = document.getElementById("sidInput");
-const submitBtn = document.getElementById("submitBtn");
-const backBtn = document.getElementById("backBtn");
-const randomBtn = document.getElementById("randomBtn");
-const optButtons = document.querySelectorAll(".opt");
+function param(name){
+  var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search);
+  return m ? decodeURIComponent(m[1]) : "";
+}
 
-function showState(el){
-  stateStart.classList.add("hidden");
-  stateQuestion.classList.add("hidden");
-  stateScore.classList.add("hidden");
+// ?booth=A7 / a7 / A07 / B16 都可以
+function parseBooth(raw){
+  var m = String(raw || "").trim().toUpperCase().match(/^([AB])0?([0-9]{1,2})$/);
+  if(!m) return null;
+  var num = parseInt(m[2], 10);
+  if(num < 1 || num > 16) return null;
+  return { round: m[1], num: num, key: m[1] + pad2(num) };
+}
+
+var booth = parseBooth(param("booth") || param("b")) || parseBooth(CONFIG.defaultBooth);
+var KEY = booth.key;
+var LF  = LETTER[booth.round];
+var BANK = (window.QUESTIONS && window.QUESTIONS[KEY]) || [];
+
+document.title = "攤位" + booth.num + " " + (NAMES[booth.num] || "");
+document.getElementById("roundTag").textContent =
+  (booth.round === "A" ? "第一回合 · G 題" : "第二回合 · Y 題");
+document.getElementById("boothTitle").textContent =
+  "攤位 " + booth.num + "：" + (NAMES[booth.num] || "");
+document.getElementById("boothKey").textContent = KEY;
+
+var currentQ = null, chosenOpt = null, player = null;
+
+var stateStart    = document.getElementById("stateStart");
+var stateQuestion = document.getElementById("stateQuestion");
+var stateScore    = document.getElementById("stateScore");
+var stateDone     = document.getElementById("stateDone");
+var startHint     = document.getElementById("startHint");
+
+function show(el){
+  [stateStart, stateQuestion, stateScore, stateDone].forEach(function(s){ s.classList.add("hidden"); });
   el.classList.remove("hidden");
 }
 
-function randomQuestion(){
-  const idx = Math.floor(Math.random() * QUESTIONS.length);
-  currentQ = QUESTIONS[idx];
-  chosenOpt = null;
-  qidText.textContent = currentQ.id;
-  qText.textContent = currentQ.text;
-  showState(stateQuestion);
-}
-
-function playAudio(){
-  if (!currentQ) return;
-  if(audioPlayer) audioPlayer.pause();
-  audioPlayer = new Audio(currentQ.audio);
-  audioPlayer.play().catch(e=>alert("音訊無法播放："+e.message));
-}
-
-function selectOption(opt){
-  chosenOpt = opt;
-  const s = currentQ.options[opt];
-  chosenQid.textContent = currentQ.id;
-  chosenAns.textContent = opt;
-  scMoney.textContent = s.money;
-  scHappiness.textContent = s.happiness;
-  scKnowledge.textContent = s.knowledge;
-  showState(stateScore);
-}
-
-async function submitScore(){
-  const sid = sidInput.value.trim();
-  if(!sid){alert("請輸入學生編號");return;}
-  if(!currentQ || !chosenOpt){alert("未有選擇答案");return;}
-  const s = currentQ.options[chosenOpt];
-  const params = new URLSearchParams();
-  params.append(ENTRIES.student_id, sid);
-  params.append(ENTRIES.question_id, currentQ.id);
-  params.append(ENTRIES.answer, chosenOpt);
-  params.append(ENTRIES.money, s.money);
-  params.append(ENTRIES.happiness, s.happiness);
-  params.append(ENTRIES.knowledge, s.knowledge);
-
-  submitBtn.disabled = true;
-  try{
-    await fetch(FORM_URL, {method:"POST", mode:"no-cors", body:params});
-    alert("已提交！");
-  }catch(err){
-    alert("提交失敗，請檢查網絡");
+// 組別下拉：1–32 純數字（不要補零，否則 Sheet 會存成 7，?id=07 對不上）
+var groupSelect = document.getElementById("groupSelect");
+(function(){
+  var ph = document.createElement("option");
+  ph.value = ""; ph.textContent = "選擇組別（1–" + CONFIG.maxGroup + "）";
+  groupSelect.appendChild(ph);
+  for(var i = 1; i <= CONFIG.maxGroup; i++){
+    var o = document.createElement("option");
+    o.value = String(i); o.textContent = "第 " + i + " 組";
+    groupSelect.appendChild(o);
   }
-  submitBtn.disabled = false;
-  sidInput.value = "";
-  showState(stateStart);
+})();
+
+if(BANK.length === 0){
+  document.getElementById("randomBtn").disabled = true;
+  startHint.textContent = "此攤位（" + KEY + "）尚未加入題目。請在 questions.js 的 " + KEY + " 內加入 12 題。";
+}else{
+  startHint.textContent = "共 " + BANK.length + " 題，每次抽一題，答完提交一次。";
 }
 
-randomBtn.onclick = randomQuestion;
-playBtn.onclick = playAudio;
-optButtons.forEach(b=>b.onclick = ()=>selectOption(b.dataset.opt));
-backBtn.onclick = ()=>showState(stateQuestion);
-submitBtn.onclick = submitScore;
+// 抽題
+function draw(){
+  if(BANK.length === 0) return;
+  var idx = Math.floor(Math.random() * BANK.length);
+  var n = idx + 1;
+  currentQ = {
+    n: n,
+    id: KEY + "-" + LF + pad2(n),
+    audio: CONFIG.audioDir + "booth" + KEY + "_" + LF + pad2(n) + ".mp3",
+    text: BANK[idx].text,
+    sc: BANK[idx].sc
+  };
+  chosenOpt = null;
+  document.getElementById("qidText").textContent = currentQ.id;
+  document.getElementById("qText").textContent = currentQ.text;
+  show(stateQuestion);
+}
+
+// 播放音檔（出錯時會印出實際網址，方便核對檔名）
+function playAudio(){
+  if(!currentQ) return;
+  if(player){ player.pause(); player = null; }
+
+  var full = new URL(currentQ.audio, location.href).href;
+  player = new Audio(full);
+
+  player.onerror = function(){
+    var code = player.error ? player.error.code : 0;
+    alert("音檔載入失敗（錯誤碼 " + code + "）\n網址：\n" + full +
+          "\n\n請把上面網址貼到瀏覽器開，若顯示 404 就代表檔名或路徑不對。");
+  };
+
+  var pr = player.play();
+  if(pr && pr.catch){
+    pr.catch(function(e){
+      alert("音訊無法播放：" + e.message + "\n網址：\n" + full);
+    });
+  }
+}
+
+// 選答案 → 顯示三項分數
+function pick(opt){
+  if(!currentQ) return;
+  chosenOpt = opt;
+  var s = currentQ.sc[opt];
+  document.getElementById("chosenQid").textContent = currentQ.id;
+  document.getElementById("chosenAns").textContent = opt;
+  document.getElementById("scMoney").textContent     = s[0];
+  document.getElementById("scHappiness").textContent = s[1];
+  document.getElementById("scKnowledge").textContent = s[2];
+  groupSelect.value = "";
+  show(stateScore);
+}
+
+// 提交到 Google Form
+function submitScore(){
+  var gid = groupSelect.value;
+  if(!gid){ alert("請選擇組別"); return; }
+  if(!currentQ || !chosenOpt){ alert("未有選擇答案"); return; }
+
+  var s = currentQ.sc[chosenOpt];
+  var p = new URLSearchParams();
+  p.append(CONFIG.entries.group,       gid);
+  p.append(CONFIG.entries.question_id, currentQ.id);
+  p.append(CONFIG.entries.answer,      chosenOpt);
+  p.append(CONFIG.entries.money,       s[0]);
+  p.append(CONFIG.entries.happiness,   s[1]);
+  p.append(CONFIG.entries.knowledge,   s[2]);
+
+  var btn = document.getElementById("submitBtn");
+  btn.disabled = true;
+  btn.textContent = "提交中…";
+
+  fetch(CONFIG.formUrl, { method: "POST", mode: "no-cors", body: p })
+    .then(function(){
+      document.getElementById("doneText").textContent =
+        "組別 " + gid + "｜本題 " + currentQ.id +
+        "：金錢 " + s[0] + "、幸福 " + s[1] + "、知識 " + s[2];
+
+      var sb = document.getElementById("scoreBtn");
+      if(CONFIG.scorePageUrl){
+        sb.href = CONFIG.scorePageUrl + "?id=" + gid;
+        sb.classList.remove("hidden");
+      }else{
+        sb.classList.add("hidden");
+      }
+      show(stateDone);
+    })
+    .catch(function(){
+      alert("提交失敗，請檢查網絡後再按一次");
+      show(stateScore);
+    })
+    .then(function(){
+      btn.disabled = false;
+      btn.textContent = "提交分數";
+    });
+}
+
+document.getElementById("randomBtn").onclick = draw;
+document.getElementById("playBtn").onclick = playAudio;
+document.getElementById("backBtn").onclick = function(){ show(stateQuestion); };
+document.getElementById("submitBtn").onclick = submitScore;
+document.getElementById("nextBtn").onclick = function(){ show(stateStart); };
+
+Array.prototype.forEach.call(document.querySelectorAll(".opt"), function(b){
+  b.onclick = function(){ pick(b.dataset.opt); };
+});
+
+show(stateStart);
 </script>
 </body>
 </html>
+
